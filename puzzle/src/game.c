@@ -21,20 +21,7 @@ int gameInit(GameVar* gameVar) {
         return 0;
     }
 
-    SDL_ShowCursor(SDL_DISABLE);
-    SDL_DisplayMode dm;
-    SDL_GetDisplayMode(0, 0, &dm);
-    gameVar->width = 800; gameVar->height = 600; gameVar->aspRatio = 0.75f;
-    if (dm.w * gameVar->aspRatio > dm.h) {
-        gameVar->viewport.h = dm.h; gameVar->viewport.w = gameVar->viewport.h / gameVar->aspRatio;
-        gameVar->viewport.x = (dm.w - gameVar->viewport.w) / 2.0f; gameVar->viewport.y = 0;
-        gameVar->scale = (float)gameVar->viewport.w / gameVar->width;
-    } else {
-        gameVar->viewport.w = dm.w; gameVar->viewport.h = gameVar->viewport.w / gameVar->aspRatio;
-        gameVar->viewport.y = (dm.h - gameVar->viewport.h) / 2.0f; gameVar->viewport.x = 0;
-        gameVar->scale = (float)gameVar->viewport.w / gameVar->width;
-    }
-
+    SDL_RenderSetLogicalSize(gameVar->renderer, 800, 600);
     gameVar->running = TRUE;
     return 1;
 }
@@ -42,14 +29,8 @@ int gameInit(GameVar* gameVar) {
 void gameLoop(GameVar* gameVar) {
     gameInputHandle(gameVar);
 
-    // Render
-    SDL_RenderSetViewport(gameVar->renderer, NULL);
-    SDL_RenderSetScale(gameVar->renderer, 1.0f, 1.0f);
     SDL_SetRenderDrawColor(gameVar->renderer, 0, 0, 0, 255);
     SDL_RenderClear(gameVar->renderer);
-
-    SDL_RenderSetViewport(gameVar->renderer, &gameVar->viewport);
-    SDL_RenderSetScale(gameVar->renderer, gameVar->scale, gameVar->scale);
     SDL_SetRenderDrawColor(gameVar->renderer, 255, 255, 0, 255);
     SDL_RenderFillRect(gameVar->renderer, &(SDL_Rect){0, 0, 800, 600});
     SDL_SetRenderDrawColor(gameVar->renderer, 0, 255, 0, 255);
@@ -62,9 +43,12 @@ void gameInputHandle(GameVar* gameVar) {
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_KEYDOWN) {
             if (event.key.keysym.scancode == SDL_SCANCODE_F10) gameVar->running = FALSE;
+            printf("%.1f %.1f\n", gameVar->mouseX, gameVar->mouseY);
         }
     }
-    SDL_GetMouseState(&gameVar->mouseX, &gameVar->mouseY);
+    int mx, my;
+    SDL_GetMouseState(&mx, &my);
+    SDL_RenderWindowToLogical(gameVar->renderer, mx, my, &gameVar->mouseX, &gameVar->mouseY);
 }
 
 void gameCleanup(GameVar* gameVar) {
