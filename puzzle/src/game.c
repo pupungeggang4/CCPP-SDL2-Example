@@ -7,8 +7,7 @@ int gameInit(GameVar* gameVar) {
         return 0;
     }
     gameVar->window = SDL_CreateWindow(
-        "Puzzle Game", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 0, 0, SDL_WINDOW_FULLSCREEN_DESKTOP
-    );
+        "Puzzle Game", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 0, 0, SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!gameVar->window) {
         SDL_Log("%s\n", SDL_GetError());
         SDL_Quit();
