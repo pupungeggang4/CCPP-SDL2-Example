@@ -1,4 +1,9 @@
+#include "asset.h"
+#include "ui.h"
 #include "gamevar.h"
+
+#include "render.h"
+#include "scene.h"
 #include "game.h"
 
 int gameInit(GameVar* gameVar) {
@@ -24,19 +29,30 @@ int gameInit(GameVar* gameVar) {
     SDL_RenderSetLogicalSize(gameVar->renderer, 800, 600);
     gameVar->running = TRUE;
     gameVar->fullscreen = TRUE;
+    gameVar->scene = S_TITLE; gameVar->sceneNext = -1;
+    sceneReadys[gameVar->scene](gameVar);
     return 1;
 }
 
 void gameLoop(GameVar* gameVar) {
     gameInputHandle(gameVar);
 
+    sceneUpdates[gameVar->scene](gameVar);
+
     SDL_SetRenderDrawColor(gameVar->renderer, 0, 0, 0, 255);
     SDL_RenderClear(gameVar->renderer);
-    SDL_SetRenderDrawColor(gameVar->renderer, 255, 255, 0, 255);
+    SDL_SetRenderDrawColor(gameVar->renderer, 68, 68, 68, 255);
     SDL_RenderFillRect(gameVar->renderer, &(SDL_Rect){0, 0, 800, 600});
-    SDL_SetRenderDrawColor(gameVar->renderer, 0, 255, 0, 255);
-    SDL_RenderFillRect(gameVar->renderer, &(SDL_Rect){gameVar->mouseX - 10, gameVar->mouseY - 10, 20, 20});
+
+    sceneRenders[gameVar->scene](gameVar);
+
     SDL_RenderPresent(gameVar->renderer);
+
+    if (gameVar->sceneNext != -1) {
+        gameVar->scene = gameVar->sceneNext;
+        sceneReadys[gameVar->scene](gameVar);
+        gameVar->sceneNext = -1;
+    }
 }
 
 void gameInputHandle(GameVar* gameVar) {
@@ -44,7 +60,8 @@ void gameInputHandle(GameVar* gameVar) {
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) {
             gameVar->running = FALSE;
-        } if (event.type == SDL_KEYDOWN) {
+        }
+		if (event.type == SDL_KEYDOWN) {
             if (event.key.keysym.scancode == SDL_SCANCODE_F10) gameVar->running = FALSE;
             else if (event.key.keysym.scancode == SDL_SCANCODE_F) {
                 gameVar->fullscreen = 1 - gameVar->fullscreen;
@@ -54,12 +71,18 @@ void gameInputHandle(GameVar* gameVar) {
                     SDL_SetWindowFullscreen(gameVar->window, 0);
                 }
             }
-            printf("%.1f %.1f\n", gameVar->mouseX, gameVar->mouseY);
         }
+		if (event.type == SDL_MOUSEBUTTONUP) {
+			printf("%d %d\n", gameVar->mouse.x, gameVar->mouse.y);
+			if (event.button.button == SDL_BUTTON_LEFT) {
+				if (SDL_PointInRect(&gameVar->mouse, &uiTitle.buttonQuit)) gameVar->running = FALSE;
+			}
+		}
     }
-    int mx, my;
+    int mx, my; float rmx, rmy;
     SDL_GetMouseState(&mx, &my);
-    SDL_RenderWindowToLogical(gameVar->renderer, mx, my, &gameVar->mouseX, &gameVar->mouseY);
+    SDL_RenderWindowToLogical(gameVar->renderer, mx, my, &rmx, &rmy);
+	gameVar->mouse.x = (int)rmx; gameVar->mouse.y = (int)rmy;
 }
 
 void gameCleanup(GameVar* gameVar) {
