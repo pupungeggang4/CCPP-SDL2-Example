@@ -1,4 +1,4 @@
-#version 310
+#version 330
 precision mediump float;
 in vec4 color;
 out vec4 frag_color;
